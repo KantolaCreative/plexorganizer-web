@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+  <html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlexOrganizer — Sign Up</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+  *{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3352;--accent:#e5522a;--accent2:#4f9cf9;--text:#f0f2ff;--muted:#6b7280;--green:#22c55e;--amber:#f59e0b;--red:#ef4444}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 40px;height:56px;display:flex;align-items:center;gap:14px}
+.logo{font-family:'Space Mono',monospace;font-size:15px;color:var(--accent)}.logo span{color:var(--text)}
+.main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:440px}
+.card-title{font-size:22px;font-weight:600;margin-bottom:6px}
+.card-sub{font-size:14px;color:var(--muted);margin-bottom:28px;line-height:1.6}
+.tabs{display:flex;gap:2px;background:var(--surface2);border-radius:8px;padding:3px;margin-bottom:24px}
+.tab{flex:1;padding:8px;text-align:center;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all 0.15s}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+.field{margin-bottom:16px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.field input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.15s}
+.field input:focus{border-color:var(--accent2)}
+  .field input::placeholder{color:var(--muted)}
+  .btn-primary{width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity 0.15s;margin-top:8px}
+.btn-primary:hover{opacity:0.88}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:12px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+  .error-msg{background:#7f1d1d22;border:1px solid #ef444444;border-radius:6px;padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:16px;display:none}
+.success-msg{background:#14532d22;border:1px solid #22c55e44;border-radius:6px;padding:10px 14px;font-size:13px;color:var(--green);margin-bottom:16px;display:none}
+
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.plan{background:var(--surface2);border:2px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all 0.15s;position:relative}
+  .plan:hover{border-color:var(--accent2)}
+  .plan.selected{border-color:var(--accent);background:#e5522a0a}
+.plan-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.plan-price{font-size:22px;font-weight:700;color:var(--accent);margin-bottom:2px}
+.plan-price span{font-size:12px;font-weight:400;color:var(--muted)}
+.plan-desc{font-size:11px;color:var(--muted)}
+.plan-badge{position:absolute;top:-8px;right:10px;background:var(--green);color:#fff;font-size:9px;font-weight:600;padding:2px 8px;border-radius:10px;font-family:'Space Mono',monospace}
+.plan-radio{position:absolute;top:12px;right:12px;width:16px;height:16px;accent-color:var(--accent)}
+
+.features{margin:16px 0;padding:0}
+.feature{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.feature-check{color:var(--green);font-size:14px;flex-shrink:0}
+
+.account-header{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;flex-shrink:0}
+.account-name{font-size:16px;font-weight:600}
+.account-email{font-size:13px;color:var(--muted)}
+.sub-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+.sub-card-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:8px}
+.sub-status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.sub-dot{width:8px;height:8px;border-radius:50%}
+  .sub-dot.active{background:var(--green)}
+.sub-dot.inactive{background:var(--muted)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;width:100%;margin-top:8px}
+.btn-ghost:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid #ef444433;border-radius:8px;padding:10px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;margin-top:8px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+  .footer{text-align:center;padding:24px;font-size:12px;color:var(--muted)}
+.footer a{color:var(--accent2);text-decoration:none}
+
+.deeplink-ba
+  <body>
+  
+  <div class="topbar">
+    <div class="logo">PLEX<span>organizer</span></div>
+    <div style="font-size:12px;color:var(--muted)">The ultimate Plex media library organizer</div>
+  </div>
+  
+  <div class="main">
+    <div class="card" id="auth-card">
+  
+      <!-- Deep link success banner -->
+      <div class="deeplink-banner" id="deeplink-banner">
+        ✓ Account verified! You can now close this window and return to the PlexOrganizer app.
+      </div>
+  
+      <div class="error-msg" id="error-msg"></div>
+      <div class="success-msg" id="success-msg"></div>
+  
+      <!-- Tab switcher -->
+      <div class="tabs" id="auth-tabs">
+        <div class="tab active" onclick="switchTab('login')">Sign In</div>
+        <div class="tab" onclick="switchTab('signup')">Create Account</div>
+      </div>
+  
+      <!-- LOGIN TAB -->
+      <div id="tab-login">
+        <div class="card-title">Welcome back</div>
+        <div class="card-sub">Sign in to access PlexOrganizer</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@email.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn-primary" id="login-btn" onclick="handleLogin()">Sign In</button>
+        <div class="divider">or</div>
+        <div style="text-align:center;font-size:13px;color:var(--muted)">
+          Don't have an account? <span onclick="switchTab('signup')" style="color:var(--accent2);cursor:pointer">Create one →</span>
+        </div>
+        <div style="text-align:center;margin-top:12px">
+          <span onclick="showForgotPassword()" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline">Forgot password?</span>
+        </div>
+      </div>
+  
+      <!-- SIGNUP TAB -->
+      <div id="tab-signup" style="display:none">
+        <div class="card-title">Get started free</div>
+      <div class="card-sub">Create your PlexOrganizer account and choose a plan</div>
+  
+        <!-- Plan selection -->
+        <div class="plans">
+          <div class="plan selected" id="plan-monthly" onclick="selectPlan('monthly')">
+            <input type="radio" class="plan-radio" name="plan" checked>
+            <div class="plan-name">Monthly</div>
+            <div class="plan-price">$4<span>/mo</span></div>
+            <div class="plan-desc">Billed monthly</div>
+          </div>
+          <div class="plan" id="plan-yearly" onclick="selectPlan('yearly')">
+            <div class="plan-badge">SAVE 25%</div>
+            <input type="radio" class="plan-radio" name="plan">
+            <div class="plan-name">Yearly</div>
+            <div class="plan-price">$36<span>/yr</span></div>
+            <div class="plan-desc">$3/mo billed yearly</div>
+          </div>
+        </div>
+  
+        <!-- Features -->
+        <div class="features">
+          <div class="feature"><span class="feature-check">✓</span> Unlimited file renaming & organization</div>
+          <div class="feature"><span class="feature-check">✓</span> Duplicate detection & cleanup</div>
+          <div class="feature"><span class="feature-check">✓</span> Plex folder structure builder</div>
+          <div class="feature"><span class="feature-check">✓</span> Built-in H.264 encoder (HandBrake-style)</div>
+          <div class="feature"><span class="feature-check">✓</span> Export scripts (bash, bat, PowerShell)</div>
+          <div class="feature"><span class="feature-check">✓</span> Mac + Windows desktop app</div>
+      </div>
+
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="signup-name" placeholder="Jordan Kane" autocomplete="name">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="signup-email" placeholder="you@email.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="signup-password" placeholder="8+ characters" autocomplete="new-password">
+        </div>
+        <button class="btn-primary" id="signup-btn" onclick="handleSignup()">Create Account & Continue to Payment</button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted)">
+        By signing up you agree to our <a href="#" style="color:var(--accent2)">Terms</a> and <a href="#" style="color:var(--accent2)">Privacy Policy</a>
+      </div>
+    </div>
+
+    <!-- ACCOUNT TAB -->
+    <div id="tab-account" style="display:none">
+        <div class="account-header">
+          <div class="avatar" id="user-avatar">J</div>
+          <div>
+            <div class="account-name" id="user-name">Loading…</div>
+            <div class="account-email" id="user-email"></div>
+          </div>
+        </div>
+  
+        <div class="sub-card">
+          <div class="sub-card-label">Subscription</div>
+          <div class="sub-status">
+            <div class="sub-dot" id="sub-dot"></div>
+            <span id="sub-status-text">Checking…</span>
+          </div>
+          <div id="sub-detail" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+        </div>
+  
+        <button class="btn-primary" id="upgrade-btn" onclick="handleUpgrade()" style="display:none">
+          Upgrade to Pro — $4/month
+        </button>
+  
+        <div id="deeplink-return" style="display:none">
+          <div class="deeplink-banner" style="display:block">
+            ✓ You're signed in. Return to the PlexOrganizer desktop app — it should now be unlocked.
+          </div>
+        </div>
+  
+        <button class="btn-ghost" onclick="handleSignOut()">Sign Out</button>
+      </div>
+  
+    </div>
+  </div>
+  
+  <div class="footer">
+    PlexOrganizer · <a href="#">Privacy Policy</a> · <a href="#">Terms of Service</a> · <a href="mailto:support@plexorganizer.app">Support</a>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://bhbjzoafhbqbkkmmetyj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_D1hXUQaSt9ltwwFws3kJIg_ofBvn5jq';
+const STRIPE_KEY = 'pk_live_YOUR_STRIPE_KEY_HERE';
+const STRIPE_PRICES = {
+  monthly: 'price_MONTHLY_PRICE_ID',
+      yearly:  'price_YEARLY_PRICE_ID',
+    };
+
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+let selectedPlan = 'monthly';
+let currentUser = null;
+
+const urlParams = new URLSearchParams(window.location.search);
+const fromApp = urlParams.get('from') === 'desktop';
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if(session) {
+    currentUser = session.user;
+    showAccount(session.user);
+    if(fromApp) {
+      document.getElementById('deeplink-return').style.display = 'block';
+      sendTokenToDesktopApp(session.access_token);
+    }
+  }
+  const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, session) => {
+        if(event === 'SIGNED_IN' && session) {
+          currentUser = session.user;
+      showAccount(session.user);
+      if(fromApp) sendTokenToDesktopApp(session.access_token);
+}
+    if(event === 'SIGNED_OUT') {
+      currentUser = null;
+      showAuthTabs();
+    }
+        });
+                 }
+
+function sendTokenToDesktopApp(token) {
+  window.location.href = `plexorganizer://auth?token=${encodeURIComponent(token)}`;
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-login').style.display = tab==='login' ? '' : 'none';
+  document.getElementById('tab-signup').style.display = tab==='signup' ? '' : 'none';
+      document.getElementById('tab-account').style.display = 'none';
+  document.querySelectorAll('.tab').forEach((t,i) => {
+        t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='signup'&&i===1));
+});
+  clearMessages();
+  }
+
+function showAccount(user) {
+  document.getElementById('tab-login').style.display = 'none';
+  document.getElementById('tab-signup').style.display = 'none';
+  document.getElementById('tab-account').style.display = '';
+      document.getElementById('auth-tabs').style.display = 'none';
+  const name = user.user_metadata?.full_name || user.email.split('@')[0];
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-email').textContent = user.email;
+  document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+  loadSubscription(user.id);
+}
+
+function showAuthTabs() {
+  document.getElementById('tab-login').style.display = '';
+  document.getElementById('tab-signup').style.display = 'none';
+  document.getElementById('tab-account').style.display = 'none';
+  document.getElementById('auth-tabs').style.display = '';
+}
+
+async function loadSubscription(userId) {
+  const { data, error } = await sb
+    .from('subscriptions')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+  const dot = document.getElementById('sub-dot');
+  const statusText = document.getElementById('sub-status-text');
+  const detail = document.getElementById('sub-detail');
+  const upgradeBtn = document.getElementById('upgrade-btn');
+
+  if(data && data.status === 'active') {
+    dot.className = 'sub-dot active';
+    statusText.textContent = data.plan === 'lifetime' ? 'Lifetime — Active' : `Pro — Active (${data.plan})`;
+    detail.textContent = data.current_period_ends_at
+            ? `Renews ${new Date(data.current_period_ends_at).toLocaleDateString()}`
+            : 'Full access to all features';
+    upgradeBtn.style.display = 'none';
+  } else {
+    dot.className = 'sub-dot inactive';
+    statusText.textContent = 'Free — No active subscription';
+    detail.textContent = 'Upgrade to unlock all features';
+    upgradeBtn.style.display = '';
+  }
+}
+
+function selectPlan(plan) {
+  selectedPlan = plan;
+  document.getElementById('plan-monthly').classList.toggle('selected', plan==='monthly');
+  document.getElementById('plan-yearly').classList.toggle('selected', plan==='yearly');
+  document.querySelectorAll('input[name="plan"]').forEach((r,i) => r.checked = (i===0&&plan==='monthly')||(i===1&&plan==='yearly'));
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if(!email || !password) { showError('Please fill in all fields.'); return; }
+  setLoading('login-btn', true, 'Signing in…');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  setLoading('login-btn', false, 'Sign In');
+  if(error) { showError(error.message); return; }
+  currentUser = data.user;
+  showAccount(data.user);
+}
+
+async function handleSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  if(!name || !email || !password) { showError('Please fill in all fields.'); return; }
+  if(password.length < 8) { showError('Password must be at least 8 characters.'); return; }
+  setLoading('signup-btn', true, 'Creating account…');
+  const { data, error } = await sb.auth.signUp({
+        email, password,
+        options: { data: { full_name: name } }
+});
+  setLoading('signup-btn', false, 'Create Account & Continue to Payment');
+  if(error) { showError(error.message); return; }
+  if(data.user && !data.session) {
+    showSuccess('Check your email to confirm your account, then come back to complete payment.');
+    return;
+  }
+  currentUser = data.user;
+  await redirectToStripe(data.user.email);
+                 }
+
+async function handleUpgrade() {
+  if(!currentUser) return;
+  await redirectToStripe(currentUser.email);
+}
+
+async function redirectToStripe(email) {
+  showSuccess('Redirecting to payment… (Connect Stripe to complete this step)');
+}
+
+async function handleSignOut() {
+  await sb.auth.signOut();
+  showAuthTabs();
+  showSuccess('Signed out successfully.');
+}
+
+async function showForgotPassword() {
+  const email = document.getElementById('login-email').value.trim();
+  if(!email) { showError('Enter your email above first.'); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/reset-password'
+  });
+  if(error) { showError(error.message); return; }
+  showSuccess('Password reset email sent — check your inbox.');
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg; el.style.display = '';
+      document.getElementById('success-msg').style.display = 'none';
+}
+function showSuccess(msg) {
+  const el = document.getElementById('success-msg');
+  el.textContent = msg; el.style.display = '';
+      document.getElementById('error-msg').style.display = 'none';
+}
+function clearMessages() {
+  document.getElementById('error-msg').style.display = 'none';
+  document.getElementById('success-msg').style.display = 'none';
+}
+function setLoading(btnId, loading, label) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  btn.innerHTML = loading ? '<span class="spinner"></span>' + label : label;
+}
+
+document.addEventListener('keydown', e => {
+    if(e.key !== 'Enter') return;
+  if(document.getElementById('tab-login').style.display !== 'none') handleLogin();
+  else if(document.getElementById('tab-signup').style.display !== 'none') handleSignup();
+});
+
+init();
+</script>
+  </body>
+  </html>nner{background:#14532d22;border:1px solid #22c55e44;border-radius:8px;padding:12px 16px;font-size:13px;color:var(--green);margin-bottom:16px;display:none;text-align:center;line-height:1.6}
+</style>
+  </head>
